@@ -99,7 +99,7 @@ export class HomePodPlayer {
       args.push(
         '--id', this.config.homepodId,
         '--protocol', 'airplay',
-        'stream_file', filePath,
+        `stream_file=${filePath}`,
       );
 
       this.log.debug(`[HomePod] $ ${this.atvremoteBin} ${args.join(' ')}`);
