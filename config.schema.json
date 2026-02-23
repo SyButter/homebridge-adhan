@@ -1,0 +1,97 @@
+{
+  "pluginAlias": "AdhanHomePod",
+  "pluginType": "platform",
+  "singular": true,
+  "headerDisplay": "Plays the adhan on a HomePod at all five daily prayer times via AirPlay. Requires [pyatv](https://pyatv.dev) (`pip3 install pyatv`) and a one-time pairing step.",
+  "footerDisplay": "See the [README](https://github.com/your-username/homebridge-adhan#readme) for setup instructions.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "title": "Platform Name",
+        "type": "string",
+        "default": "Adhan HomePod",
+        "required": true
+      },
+      "latitude": {
+        "title": "Latitude",
+        "type": "number",
+        "required": true,
+        "placeholder": "40.7128",
+        "description": "Your location's latitude. Used to calculate prayer times."
+      },
+      "longitude": {
+        "title": "Longitude",
+        "type": "number",
+        "required": true,
+        "placeholder": "-74.0060",
+        "description": "Your location's longitude. Used to calculate prayer times."
+      },
+      "method": {
+        "title": "Calculation Method",
+        "type": "string",
+        "default": "ISNA",
+        "required": true,
+        "oneOf": [
+          { "title": "ISNA — Islamic Society of North America",         "enum": ["ISNA"]    },
+          { "title": "MWL — Muslim World League",                       "enum": ["MWL"]     },
+          { "title": "Egypt — Egyptian General Authority of Survey",    "enum": ["Egypt"]   },
+          { "title": "Makkah — Umm al-Qura University",                "enum": ["Makkah"]  },
+          { "title": "Karachi — University of Islamic Sciences",        "enum": ["Karachi"] },
+          { "title": "Tehran — Institute of Geophysics, Tehran",        "enum": ["Tehran"]  },
+          { "title": "Jafari — Shia Ithna Ashari",                     "enum": ["Jafari"]  }
+        ]
+      },
+      "homepodId": {
+        "title": "HomePod Device ID",
+        "type": "string",
+        "required": true,
+        "placeholder": "AA:BB:CC:DD:EE:FF",
+        "description": "Run `atvremote scan` on this host to find your HomePod's Device ID."
+      },
+      "homepodIp": {
+        "title": "HomePod IP Address",
+        "type": "string",
+        "placeholder": "192.168.1.42",
+        "description": "Optional but recommended. Speeds up device discovery. Set a static IP on the HomePod in your router."
+      },
+      "atvremotePath": {
+        "title": "atvremote Binary Path",
+        "type": "string",
+        "placeholder": "/usr/local/bin/atvremote",
+        "description": "Only needed if atvremote is not in Homebridge's PATH. Run `which atvremote` to find it."
+      },
+      "mediaPath": {
+        "title": "Custom MP3 Folder",
+        "type": "string",
+        "placeholder": "/home/user/adhan-media",
+        "description": "Optional. Path to a folder containing your own Adhan*.mp3 and after-adhan-dua.mp3 files. Defaults to the files bundled with this plugin."
+      },
+      "disableAutoPlay": {
+        "title": "Manual Trigger Only",
+        "type": "boolean",
+        "default": false,
+        "description": "Disable automatic scheduling. The five prayer switches will still appear in the Home app but won't fire automatically."
+      }
+    }
+  },
+  "layout": [
+    {
+      "type": "section",
+      "title": "Location & Calculation",
+      "items": ["latitude", "longitude", "method"]
+    },
+    {
+      "type": "section",
+      "title": "HomePod",
+      "items": ["homepodId", "homepodIp"]
+    },
+    {
+      "type": "section",
+      "title": "Advanced",
+      "expandable": true,
+      "expanded": false,
+      "items": ["atvremotePath", "mediaPath", "disableAutoPlay"]
+    }
+  ]
+}

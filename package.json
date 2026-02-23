@@ -1,0 +1,34 @@
+{
+  "name": "homebridge-adhan",
+  "version": "1.0.0",
+  "description": "Homebridge plugin that plays the adhan on a HomePod at all five prayer times via AirPlay",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "homebridge-plugin",
+    "adhan",
+    "homepod",
+    "airplay",
+    "prayer",
+    "islamic",
+    "salah"
+  ],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0",
+    "homebridge": ">=1.6.0"
+  },
+  "dependencies": {
+    "adhan": "^4.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "homebridge": "^1.8.0",
+    "typescript": "^5.3.0"
+  }
+}
