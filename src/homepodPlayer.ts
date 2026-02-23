@@ -96,9 +96,11 @@ export class HomePodPlayer {
       if (this.config.homepodIp?.trim()) {
         args.push('--address', this.config.homepodIp.trim());
       }
+      const volume = this.config.volume ?? 50;
       args.push(
         '--id', this.config.homepodId,
         '--protocol', 'airplay',
+        `set_volume=${volume}`,
         `stream_file=${filePath}`,
       );
 

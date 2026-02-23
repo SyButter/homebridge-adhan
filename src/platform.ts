@@ -25,6 +25,8 @@ export interface AdhanConfig extends PlatformConfig {
   atvremotePath?: string;
   /** Optional: path to a folder with custom Adhan MP3 files */
   mediaPath?: string;
+  /** Volume level for HomePod playback (0–100, default: 50) */
+  volume?: number;
   /** Set true to suppress automatic scheduling (manual-trigger only) */
   disableAutoPlay?: boolean;
 }
