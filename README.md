@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/SyButter/homebridge-adhanpod/main/branding/logo-512.png" width="120" alt="homebridge-adhanpod logo">
+</p>
+
 # homebridge-adhanpod
 
 A [Homebridge](https://homebridge.io) plugin that plays the adhan on one or more **HomePods** at prayer time via AirPlay.
