@@ -1,12 +1,19 @@
 {
-  "name": "homebridge-adhan",
+  "name": "homebridge-adhanpod",
+  "displayName": "Homebridge Adhan",
   "version": "1.0.0",
-  "description": "Homebridge plugin that plays the adhan on a HomePod at all five prayer times via AirPlay",
+  "description": "Homebridge plugin that plays the adhan on one or more HomePods at prayer time via AirPlay",
   "main": "dist/index.js",
+  "files": [
+    "dist",
+    "media",
+    "config.schema.json"
+  ],
   "scripts": {
     "build": "tsc",
     "watch": "tsc --watch",
-    "prepublishOnly": "npm run build"
+    "lint": "eslint src --ext .ts",
+    "prepublishOnly": "npm run lint && npm run build"
   },
   "keywords": [
     "homebridge-plugin",
@@ -17,17 +24,28 @@
     "islamic",
     "salah"
   ],
-  "author": "",
+  "author": "SyButter",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SyButter/homebridge-adhanpod.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SyButter/homebridge-adhanpod/issues"
+  },
+  "homepage": "https://github.com/SyButter/homebridge-adhanpod#readme",
   "engines": {
     "node": ">=18.0.0",
-    "homebridge": ">=1.6.0"
+    "homebridge": ">=1.6.0 || ^2.0.0"
   },
   "dependencies": {
     "adhan": "^4.4.2"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
+    "@typescript-eslint/eslint-plugin": "^7.18.0",
+    "@typescript-eslint/parser": "^7.18.0",
+    "eslint": "^8.57.1",
     "homebridge": "^1.8.0",
     "typescript": "^5.3.0"
   }

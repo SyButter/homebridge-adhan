@@ -1,13 +1,13 @@
 import { Logger } from 'homebridge';
 import * as adhan from 'adhan';
-import { PRAYER_NAMES, PrayerName } from './settings';
+import { PrayerName, resolveEnabledPrayers } from './settings';
 import { AdhanConfig } from './platform';
 
 /**
  * Maps the Pi repo's method strings → adhan npm package calculation params.
- * Same seven methods supported, same logic.
+ * Same seven presets, plus a "Custom" method that uses user-supplied angles.
  */
-function getCalculationParams(method: string): adhan.CalculationParameters {
+function getCalculationParams(method: string, config: AdhanConfig): adhan.CalculationParameters {
   const m = (method || 'ISNA').toUpperCase();
 
   switch (m) {
@@ -22,6 +22,11 @@ function getCalculationParams(method: string): adhan.CalculationParameters {
       const p = new adhan.CalculationParameters('Other', 16, 14);
       p.maghribAngle = 4;
       return p;
+    }
+    case 'CUSTOM': {
+      const fajrAngle = config.fajrAngle ?? 18;
+      const ishaAngle = config.ishaAngle ?? 17;
+      return new adhan.CalculationParameters('Other', fajrAngle, ishaAngle);
     }
     default:
       return adhan.CalculationMethod.NorthAmerica();
@@ -50,12 +55,14 @@ export class AdhanScheduler {
     this.clearTimers();
 
     const coords = new adhan.Coordinates(this.config.latitude, this.config.longitude);
-    const params = getCalculationParams(this.config.method);
+    const params = getCalculationParams(this.config.method, this.config);
     const now    = new Date();
     const times  = new adhan.PrayerTimes(coords, now, params);
 
+    const enabledPrayers = resolveEnabledPrayers(this.config.enabledPrayers);
+
     this.log.info('─── Prayer schedule for today ──────────────────');
-    for (const prayer of PRAYER_NAMES) {
+    for (const prayer of enabledPrayers) {
       const prayerDate = times[prayer] as Date;
       const msUntil    = prayerDate.getTime() - now.getTime();
 

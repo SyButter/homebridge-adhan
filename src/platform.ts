@@ -7,7 +7,15 @@ import {
   PlatformConfig,
   Service,
 } from 'homebridge';
-import { PLATFORM_NAME, PLUGIN_NAME, PRAYER_DISPLAY_NAMES, PRAYER_NAMES, PrayerName } from './settings';
+import {
+  PLATFORM_NAME,
+  PLUGIN_NAME,
+  PRAYER_DISPLAY_NAMES,
+  PrayerName,
+  HomePodTarget,
+  resolveHomepods,
+  resolveEnabledPrayers,
+} from './settings';
 import { AdhanPrayerAccessory } from './prayerAccessory';
 import { AdhanScheduler } from './adhanScheduler';
 import { HomePodPlayer } from './homepodPlayer';
@@ -15,11 +23,17 @@ import { HomePodPlayer } from './homepodPlayer';
 export interface AdhanConfig extends PlatformConfig {
   latitude: number;
   longitude: number;
-  /** MWL | ISNA | Egypt | Makkah | Karachi | Tehran | Jafari */
+  /** MWL | ISNA | Egypt | Makkah | Karachi | Tehran | Jafari | Custom */
   method: string;
-  /** Device ID from `atvremote scan` — e.g. "AA:BB:CC:DD:EE:FF" */
-  homepodId: string;
-  /** Optional but recommended: HomePod's LAN IP for faster discovery */
+  /** Fajr angle in degrees, used only when method is "Custom" */
+  fajrAngle?: number;
+  /** Isha angle in degrees, used only when method is "Custom" */
+  ishaAngle?: number;
+  /** One or more HomePods to play on simultaneously */
+  homepods: HomePodTarget[];
+  /** @deprecated use `homepods` instead — kept for backward compatibility */
+  homepodId?: string;
+  /** @deprecated use `homepods` instead — kept for backward compatibility */
   homepodIp?: string;
   /** Full path to atvremote binary, e.g. /home/user/.local/bin/atvremote */
   atvremotePath?: string;
@@ -27,6 +41,10 @@ export interface AdhanConfig extends PlatformConfig {
   mediaPath?: string;
   /** Volume level for HomePod playback (0–100, default: 50) */
   volume?: number;
+  /** Which prayers to announce/schedule. Defaults to all five. */
+  enabledPrayers?: PrayerName[];
+  /** Play the after-adhan dua once the adhan finishes. Default true. */
+  playDua?: boolean;
   /** Set true to suppress automatic scheduling (manual-trigger only) */
   disableAutoPlay?: boolean;
 }
@@ -80,16 +98,17 @@ export class AdhanHomePodPlatform implements DynamicPlatformPlugin {
     if (!c.latitude || !c.longitude) {
       this.log.error('latitude and longitude are required in config — plugin will not schedule prayers');
     }
-    if (!c.homepodId) {
-      this.log.error('homepodId is required — run `atvremote scan` to find your HomePod Device ID');
+    if (resolveHomepods(c).length === 0) {
+      this.log.error('At least one HomePod is required — run `atvremote scan` to find your HomePod Device ID');
     }
   }
 
-  /** Create/restore one Switch accessory for each of the five prayers */
+  /** Create/restore one Switch accessory for each enabled prayer */
   private syncAccessories(): void {
     const toKeep: string[] = [];
+    const enabledPrayers = resolveEnabledPrayers(this.config.enabledPrayers);
 
-    for (const prayer of PRAYER_NAMES) {
+    for (const prayer of enabledPrayers) {
       const uuid        = this.api.hap.uuid.generate(`${PLUGIN_NAME}-${prayer}`);
       const displayName = PRAYER_DISPLAY_NAMES[prayer];
       toKeep.push(uuid);
@@ -116,7 +135,7 @@ export class AdhanHomePodPlatform implements DynamicPlatformPlugin {
   }
 
   private startScheduler(): void {
-    if (!this.config.latitude || !this.config.longitude || !this.config.homepodId) {
+    if (!this.config.latitude || !this.config.longitude || resolveHomepods(this.config).length === 0) {
       this.log.error('Scheduler not started — missing required config values');
       return;
     }

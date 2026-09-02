@@ -2,7 +2,7 @@ import { Logger } from 'homebridge';
 import { spawn } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { PrayerName } from './settings';
+import { HomePodTarget, PrayerName, resolveHomepods } from './settings';
 import { AdhanConfig } from './platform';
 
 // MP3 files bundled with the plugin (media/ at repo root)
@@ -28,22 +28,32 @@ export class HomePodPlayer {
   }
 
   /**
-   * Stream the adhan + dua to the HomePod for the given prayer.
-   * Resolves when playback is fully complete (adhan then dua, sequentially).
+   * Stream the adhan + dua to all configured HomePods simultaneously for the given prayer.
+   * Resolves when playback is fully complete (adhan then dua, sequentially per device,
+   * but all devices play each file in parallel so they stay in sync).
    */
   async play(prayer: PrayerName): Promise<void> {
+    const homepods = resolveHomepods(this.config);
+    if (homepods.length === 0) {
+      this.log.error('[HomePod] No HomePods configured — nothing to play');
+      return;
+    }
+
     const isFajr = prayer === 'fajr';
     const adhanFile = this.selectAdhanFile(isFajr);
     const duaFile = path.join(this.mediaDir, 'after-adhan-dua.mp3');
+    const playDua = this.config.playDua ?? true;
 
-    this.log.info(`[HomePod] ▶ ${prayer} — ${path.basename(adhanFile)}`);
-    await this.streamFile(adhanFile);
+    this.log.info(`[HomePod] ▶ ${prayer} — ${path.basename(adhanFile)} → ${homepods.map(h => h.name ?? h.id).join(', ')}`);
+    await Promise.all(homepods.map(h => this.streamFile(h, adhanFile)));
 
-    if (fs.existsSync(duaFile)) {
-      this.log.info('[HomePod] ▶ after-adhan-dua');
-      await this.streamFile(duaFile);
-    } else {
-      this.log.warn(`[HomePod] Dua file not found at ${duaFile} — skipping`);
+    if (playDua) {
+      if (fs.existsSync(duaFile)) {
+        this.log.info('[HomePod] ▶ after-adhan-dua');
+        await Promise.all(homepods.map(h => this.streamFile(h, duaFile)));
+      } else {
+        this.log.warn(`[HomePod] Dua file not found at ${duaFile} — skipping`);
+      }
     }
 
     this.log.info(`[HomePod] ✓ ${prayer} complete`);
@@ -81,11 +91,13 @@ export class HomePodPlayer {
   }
 
   /**
-   * Calls atvremote to stream a single file to the HomePod via AirPlay.
-   * Always resolves (never rejects) so one failure doesn't abort the dua.
+   * Calls atvremote to stream a single file to one HomePod via AirPlay.
+   * Always resolves (never rejects) so one device/file failure doesn't abort the others.
    */
-  private streamFile(filePath: string): Promise<void> {
+  private streamFile(homepod: HomePodTarget, filePath: string): Promise<void> {
     return new Promise(resolve => {
+      const label = homepod.name ?? homepod.id;
+
       if (!fs.existsSync(filePath)) {
         this.log.error(`[HomePod] File not found: ${filePath}`);
         return resolve();
@@ -93,26 +105,26 @@ export class HomePodPlayer {
 
       // Build: atvremote [--address <ip>] --id <id> --protocol airplay stream_file <file>
       const args: string[] = [];
-      if (this.config.homepodIp?.trim()) {
-        args.push('--address', this.config.homepodIp.trim());
+      if (homepod.ip?.trim()) {
+        args.push('--address', homepod.ip.trim());
       }
       const volume = this.config.volume ?? 50;
       args.push(
-        '--id', this.config.homepodId,
+        '--id', homepod.id,
         '--protocol', 'airplay',
         `set_volume=${volume}`,
         `stream_file=${filePath}`,
       );
 
-      this.log.debug(`[HomePod] $ ${this.atvremoteBin} ${args.join(' ')}`);
+      this.log.debug(`[HomePod:${label}] $ ${this.atvremoteBin} ${args.join(' ')}`);
 
       const proc = spawn(this.atvremoteBin, args, { env: { ...process.env } });
 
-      proc.stdout.on('data', d => this.log.debug(`[atvremote] ${d.toString().trim()}`));
-      proc.stderr.on('data', d => this.log.warn(`[atvremote] ${d.toString().trim()}`));
+      proc.stdout.on('data', d => this.log.debug(`[atvremote:${label}] ${d.toString().trim()}`));
+      proc.stderr.on('data', d => this.log.warn(`[atvremote:${label}] ${d.toString().trim()}`));
 
       proc.on('error', err => {
-        this.log.error(`[HomePod] Failed to start atvremote: ${err.message}`);
+        this.log.error(`[HomePod:${label}] Failed to start atvremote: ${err.message}`);
         this.log.error('  → Is pyatv installed? (pip3 install pyatv)');
         this.log.error(`  → Check atvremotePath in config (current: "${this.atvremoteBin}")`);
         resolve();
@@ -120,7 +132,7 @@ export class HomePodPlayer {
 
       proc.on('close', code => {
         if (code !== 0) {
-          this.log.warn(`[HomePod] atvremote exited with code ${code} for ${path.basename(filePath)}`);
+          this.log.warn(`[HomePod:${label}] atvremote exited with code ${code} for ${path.basename(filePath)}`);
         }
         resolve();
       });

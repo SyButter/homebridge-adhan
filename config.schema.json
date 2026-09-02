@@ -2,8 +2,8 @@
   "pluginAlias": "AdhanHomePod",
   "pluginType": "platform",
   "singular": true,
-  "headerDisplay": "Plays the adhan on a HomePod at all five daily prayer times via AirPlay. Requires [pyatv](https://pyatv.dev) (`pip3 install pyatv`) and a one-time pairing step.",
-  "footerDisplay": "See the [README](https://github.com/your-username/homebridge-adhan#readme) for setup instructions.",
+  "headerDisplay": "Plays the adhan on one or more HomePods simultaneously at your chosen prayer times via AirPlay. Requires [pyatv](https://pyatv.dev) (`pip3 install pyatv`) and a one-time pairing step per HomePod.",
+  "footerDisplay": "See the [README](https://github.com/SyButter/homebridge-adhanpod#readme) for setup instructions.",
   "schema": {
     "type": "object",
     "properties": {
@@ -39,21 +39,78 @@
           { "title": "Makkah — Umm al-Qura University",                "enum": ["Makkah"]  },
           { "title": "Karachi — University of Islamic Sciences",        "enum": ["Karachi"] },
           { "title": "Tehran — Institute of Geophysics, Tehran",        "enum": ["Tehran"]  },
-          { "title": "Jafari — Shia Ithna Ashari",                     "enum": ["Jafari"]  }
+          { "title": "Jafari — Shia Ithna Ashari",                     "enum": ["Jafari"]  },
+          { "title": "Custom — specify your own angles",                "enum": ["Custom"]  }
         ]
       },
-      "homepodId": {
-        "title": "HomePod Device ID",
-        "type": "string",
-        "required": true,
-        "placeholder": "AA:BB:CC:DD:EE:FF",
-        "description": "Run `atvremote scan` on this host to find your HomePod's Device ID."
+      "fajrAngle": {
+        "title": "Fajr Angle (degrees)",
+        "type": "number",
+        "default": 18,
+        "placeholder": "18",
+        "description": "Sun angle below the horizon used to calculate Fajr. Only used when Calculation Method is \"Custom\"."
       },
-      "homepodIp": {
-        "title": "HomePod IP Address",
-        "type": "string",
-        "placeholder": "192.168.1.42",
-        "description": "Optional but recommended. Speeds up device discovery. Set a static IP on the HomePod in your router."
+      "ishaAngle": {
+        "title": "Isha Angle (degrees)",
+        "type": "number",
+        "default": 17,
+        "placeholder": "17",
+        "description": "Sun angle below the horizon used to calculate Isha. Only used when Calculation Method is \"Custom\"."
+      },
+      "homepods": {
+        "title": "HomePods",
+        "type": "array",
+        "required": true,
+        "minItems": 1,
+        "description": "Add one entry per HomePod. The adhan and dua will be streamed to all of them at the same time.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "title": "Name",
+              "type": "string",
+              "placeholder": "Kitchen HomePod",
+              "description": "Optional friendly label, used only in the Homebridge log."
+            },
+            "id": {
+              "title": "Device ID",
+              "type": "string",
+              "required": true,
+              "placeholder": "AA:BB:CC:DD:EE:FF",
+              "description": "Run `atvremote scan` on this host to find the Device ID."
+            },
+            "ip": {
+              "title": "IP Address",
+              "type": "string",
+              "placeholder": "192.168.1.42",
+              "description": "Optional but recommended. Speeds up device discovery. Set a static IP on the HomePod in your router."
+            }
+          }
+        }
+      },
+      "enabledPrayers": {
+        "title": "Prayers to Announce",
+        "type": "array",
+        "description": "Choose which prayers should trigger the adhan. Defaults to all five if none are selected.",
+        "items": {
+          "type": "string",
+          "enum": ["fajr", "dhuhr", "asr", "maghrib", "isha"]
+        },
+        "uniqueItems": true
+      },
+      "playDua": {
+        "title": "Play Dua After Adhan",
+        "type": "boolean",
+        "default": true,
+        "description": "Play the after-adhan dua once each adhan finishes."
+      },
+      "volume": {
+        "title": "Volume",
+        "type": "integer",
+        "default": 50,
+        "minimum": 0,
+        "maximum": 100,
+        "description": "HomePod playback volume (0–100)."
       },
       "atvremotePath": {
         "title": "atvremote Binary Path",
@@ -79,12 +136,53 @@
     {
       "type": "section",
       "title": "Location & Calculation",
-      "items": ["latitude", "longitude", "method"]
+      "items": [
+        "latitude",
+        "longitude",
+        "method",
+        {
+          "key": "fajrAngle",
+          "condition": {
+            "functionBody": "return model.method === 'Custom';"
+          }
+        },
+        {
+          "key": "ishaAngle",
+          "condition": {
+            "functionBody": "return model.method === 'Custom';"
+          }
+        }
+      ]
     },
     {
       "type": "section",
-      "title": "HomePod",
-      "items": ["homepodId", "homepodIp"]
+      "title": "HomePods",
+      "items": [
+        {
+          "key": "homepods",
+          "type": "array",
+          "items": ["homepods[].name", "homepods[].id", "homepods[].ip"]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "Prayers & Audio",
+      "items": [
+        {
+          "key": "enabledPrayers",
+          "type": "checkboxes",
+          "titleMap": [
+            { "value": "fajr",    "name": "Fajr" },
+            { "value": "dhuhr",   "name": "Dhuhr" },
+            { "value": "asr",     "name": "Asr" },
+            { "value": "maghrib", "name": "Maghrib" },
+            { "value": "isha",    "name": "Isha" }
+          ]
+        },
+        "playDua",
+        "volume"
+      ]
     },
     {
       "type": "section",
