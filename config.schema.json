@@ -6,24 +6,22 @@
   "footerDisplay": "See the [README](https://github.com/SyButter/homebridge-adhanpod#readme) for setup instructions.",
   "schema": {
     "type": "object",
+    "required": ["name", "latitude", "longitude", "method", "homepods"],
     "properties": {
       "name": {
         "title": "Platform Name",
         "type": "string",
-        "default": "Adhan HomePod",
-        "required": true
+        "default": "Adhan HomePod"
       },
       "latitude": {
         "title": "Latitude",
         "type": "number",
-        "required": true,
         "placeholder": "40.7128",
         "description": "Your location's latitude. Used to calculate prayer times."
       },
       "longitude": {
         "title": "Longitude",
         "type": "number",
-        "required": true,
         "placeholder": "-74.0060",
         "description": "Your location's longitude. Used to calculate prayer times."
       },
@@ -31,7 +29,6 @@
         "title": "Calculation Method",
         "type": "string",
         "default": "ISNA",
-        "required": true,
         "oneOf": [
           { "title": "ISNA — Islamic Society of North America",         "enum": ["ISNA"]    },
           { "title": "MWL — Muslim World League",                       "enum": ["MWL"]     },
@@ -60,11 +57,11 @@
       "homepods": {
         "title": "HomePods",
         "type": "array",
-        "required": true,
         "minItems": 1,
         "description": "Add one entry per HomePod. The adhan and dua will be streamed to all of them at the same time.",
         "items": {
           "type": "object",
+          "required": ["id"],
           "properties": {
             "name": {
               "title": "Name",
@@ -75,7 +72,6 @@
             "id": {
               "title": "Device ID",
               "type": "string",
-              "required": true,
               "placeholder": "AA:BB:CC:DD:EE:FF",
               "description": "Run `atvremote scan` on this host to find the Device ID."
             },

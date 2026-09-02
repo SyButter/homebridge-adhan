@@ -1,7 +1,7 @@
 {
   "name": "homebridge-adhanpod",
   "displayName": "Homebridge Adhan",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Homebridge plugin that plays the adhan on one or more HomePods at prayer time via AirPlay",
   "main": "dist/index.js",
   "files": [
@@ -17,6 +17,7 @@
   },
   "keywords": [
     "homebridge-plugin",
+    "supports-hap",
     "adhan",
     "homepod",
     "airplay",
